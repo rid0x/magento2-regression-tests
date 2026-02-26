@@ -1,0 +1,150 @@
+name: Magento 2 Regression Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run daily at 6:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+env:
+  BASE_URL: https://demo-magento-2.auroracreation.com
+  API_BASE_URL: https://demo-magento-2.auroracreation.com/rest/V1
+  CI: true
+
+jobs:
+  api-tests:
+    name: API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --project=api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  ui-tests-chromium:
+    name: UI Tests - Chromium (Desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=setup --project=chromium tests/ui/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chromium-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  ui-tests-firefox:
+    name: UI Tests - Firefox (Desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox
+      - run: npx playwright test --project=setup --project=firefox tests/ui/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firefox-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  ui-tests-webkit:
+    name: UI Tests - WebKit (Desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test --project=setup --project=webkit tests/ui/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  ui-tests-mobile:
+    name: UI Tests - Mobile (Chrome + Safari)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --project=setup --project='Mobile Chrome' --project='Mobile Safari' tests/ui/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  smoke-tests:
+    name: Smoke Tests (All Browsers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --grep @smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

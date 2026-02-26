@@ -1,0 +1,10 @@
+export { BasePage } from './base.page';
+export { HomePage } from './home.page';
+export { LoginPage } from './login.page';
+export { RegisterPage } from './register.page';
+export { ProductPage } from './product.page';
+export { CategoryPage } from './category.page';
+export { CartPage } from './cart.page';
+export { CheckoutPage } from './checkout.page';
+export { SearchResultsPage } from './search-results.page';
+export { AccountPage } from './account.page';
